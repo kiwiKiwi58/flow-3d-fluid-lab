@@ -1,0 +1,919 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080c13">
+  <title>FLOW / 3D 유체 스튜디오</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080c13;
+      --panel: rgba(16, 22, 32, .93);
+      --panel-soft: rgba(20, 27, 39, .88);
+      --line: rgba(180, 199, 224, .11);
+      --muted: #7e8a9c;
+      --text: #e8edf5;
+      --accent: #68e4c1;
+      --mono: "DM Mono", monospace;
+      --sans: "Manrope", "Noto Sans KR", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; overflow: hidden; background: var(--bg); color: var(--text); font: 13px var(--sans); }
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+    #scene { position: fixed; inset: 0; }
+    #scene canvas { display: block; width: 100%; height: 100%; }
+    .vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 53% 47%, transparent 35%, rgba(5,8,13,.24) 100%); }
+    .topbar { height: 62px; position: fixed; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; border-bottom: 1px solid var(--line); background: rgba(8,12,19,.72); backdrop-filter: blur(18px); z-index: 3; }
+    .brand { display: flex; align-items: center; gap: 11px; letter-spacing: -.04em; font-weight: 800; font-size: 16px; }
+    .brand-mark { width: 27px; height: 27px; border-radius: 8px; display: grid; place-items: center; color: #09100f; background: var(--accent); }
+    .brand-mark svg { width: 17px; height: 17px; }
+    .brand small { font: 10px var(--mono); color: #8793a4; letter-spacing: .12em; margin-left: 2px; font-weight: 400; }
+    .top-meta { display: flex; align-items: center; gap: 20px; color: #a7b1bf; font: 10px var(--mono); letter-spacing: .04em; }
+    .live { color: var(--accent); display: flex; align-items: center; gap: 7px; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+    .layout { position: fixed; inset: 62px 0 0; display: grid; grid-template-columns: 286px 1fr 280px; pointer-events: none; z-index: 2; }
+    .panel { pointer-events: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 18px 50px rgba(0,0,0,.26); backdrop-filter: blur(20px); }
+    .left-panel { margin: 16px 0 16px 16px; padding: 18px 16px; align-self: stretch; overflow-y: auto; }
+    .right-panel { margin: 16px 16px 16px 0; padding: 18px 16px; align-self: start; }
+    .panel-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 17px; }
+    .eyebrow { text-transform: uppercase; color: #7b899b; letter-spacing: .13em; font: 10px var(--mono); }
+    .section { padding: 16px 0; border-top: 1px solid var(--line); }
+    .section:first-of-type { border-top: 0; padding-top: 0; }
+    .section-title { font-size: 12px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
+    .section-title .hint { font: 10px var(--mono); color: var(--muted); font-weight: 400; }
+    .select-wrap { position: relative; }
+    select { appearance: none; width: 100%; border: 1px solid var(--line); border-radius: 7px; color: var(--text); background: #141b27; padding: 10px 32px 10px 11px; outline: none; }
+    .select-wrap:after { content: "⌄"; position: absolute; right: 11px; top: 6px; color: #8995a6; font-size: 17px; pointer-events: none; }
+    .fluid-note { display: flex; gap: 9px; align-items: flex-start; margin-top: 10px; color: #8c98a8; font-size: 10px; line-height: 1.55; }
+    .info-icon { flex: 0 0 15px; width: 15px; height: 15px; display: grid; place-items: center; border-radius: 50%; background: #222d3a; color: #afbbc9; font: 10px var(--mono); }
+    .color-line { display: flex; align-items: center; gap: 10px; }
+    input[type="color"] { padding: 2px; border: 1px solid var(--line); background: #151d29; width: 38px; height: 34px; border-radius: 7px; cursor: pointer; }
+    .color-value { font: 11px var(--mono); color: #a5b0bd; }
+    .swatches { display: flex; gap: 7px; margin-top: 10px; }
+    .swatch { width: 19px; height: 19px; border-radius: 50%; border: 2px solid rgba(255,255,255,.13); cursor: pointer; transition: transform .15s; }
+    .swatch:hover { transform: scale(1.15); }
+    .range-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 9px; }
+    .range-head label { color: #aeb8c5; font-size: 11px; }
+    .range-value { color: var(--accent); font: 10px var(--mono); }
+    input[type="range"] { width: 100%; accent-color: var(--accent); height: 3px; cursor: pointer; }
+    .range-foot { display: flex; justify-content: space-between; color: #657184; font: 9px var(--mono); margin-top: 4px; }
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; margin: 13px 0; font-size: 11px; color: #aeb8c5; }
+    .switch { position: relative; width: 32px; height: 18px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; inset: 0; border-radius: 12px; background: #303948; cursor: pointer; transition: .2s; }
+    .slider:before { content: ""; position: absolute; width: 12px; height: 12px; left: 3px; top: 3px; background: #a0a9b5; border-radius: 50%; transition: .2s; }
+    .switch input:checked + .slider { background: #287b6b; }
+    .switch input:checked + .slider:before { transform: translateX(14px); background: #d7fff4; }
+    .obstacle-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .tool-btn, .secondary-btn { border: 1px solid var(--line); background: #151d29; border-radius: 7px; padding: 9px 8px; font-size: 10px; color: #bdc7d3; cursor: pointer; transition: .15s; }
+    .tool-btn:hover, .secondary-btn:hover { border-color: rgba(104,228,193,.5); color: #e4fff7; background: #1a292d; }
+    .tool-btn span { display: block; font-size: 16px; margin-bottom: 4px; color: #a4b4c6; }
+    .empty-obstacles { color: #778395; font-size: 10px; line-height: 1.6; margin-top: 11px; }
+    .obstacle-list { margin-top: 9px; display: grid; gap: 5px; }
+    .obstacle-item { display: flex; justify-content: space-between; align-items: center; padding: 7px 8px; background: #111823; border: 1px solid var(--line); border-radius: 6px; color: #acb7c5; font-size: 10px; cursor: pointer; }
+    .obstacle-item.active { border-color: rgba(104,228,193,.5); color: #d9fff5; }
+    .remove-obstacle { border: 0; background: none; color: #758195; cursor: pointer; font-size: 14px; }
+    .remove-obstacle:hover { color: #ff8f8f; }
+    .stage { pointer-events: none; position: relative; }
+    .stage-hud { position: absolute; left: 50%; top: 20px; transform: translateX(-50%); display: flex; gap: 7px; }
+    .chip { border: 1px solid var(--line); border-radius: 20px; padding: 7px 10px; background: rgba(13,18,27,.72); color: #9aa7b7; font: 9px var(--mono); backdrop-filter: blur(12px); white-space: nowrap; }
+    .chip strong { color: #dfe8f1; font-weight: 500; }
+    .center-hint { position: absolute; bottom: 25px; left: 50%; transform: translateX(-50%); color: #778496; font-size: 10px; white-space: nowrap; text-shadow: 0 2px 8px #000; }
+    .right-panel .section { padding: 14px 0; }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat-card { padding: 11px 10px; border-radius: 7px; border: 1px solid var(--line); background: rgba(24,32,44,.64); }
+    .stat-label { color: #8290a2; font: 9px var(--mono); text-transform: uppercase; letter-spacing: .07em; }
+    .stat-value { margin-top: 7px; font: 16px var(--mono); color: #e2eaf3; }
+    .stat-value small { color: #8c99a9; font-size: 9px; }
+    .run-controls { display: grid; grid-template-columns: 1fr 42px 42px; gap: 7px; }
+    .primary-btn { border: 0; border-radius: 7px; background: var(--accent); color: #082019; font-weight: 800; font-size: 11px; cursor: pointer; padding: 10px; transition: .15s; }
+    .primary-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .icon-btn { border: 1px solid var(--line); border-radius: 7px; background: #151d29; color: #b7c2cf; cursor: pointer; font-size: 13px; }
+    .icon-btn:hover { border-color: #566778; color: white; }
+    .preset-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .preset { padding: 6px 8px; border: 1px solid var(--line); background: #141b27; border-radius: 6px; color: #98a5b5; font: 9px var(--mono); cursor: pointer; }
+    .preset:hover, .preset.active { border-color: rgba(104,228,193,.45); color: #b9fbea; }
+    .legend { display: flex; gap: 8px; align-items: center; color: #8794a5; font-size: 9px; margin-top: 12px; }
+    .legend-bar { height: 4px; flex: 1; border-radius: 8px; background: linear-gradient(90deg,#203c55,#38bbad,#c5f5d9); }
+    .toast { position: fixed; bottom: 20px; left: 50%; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; z-index: 5; border: 1px solid var(--line); background: rgba(16,22,32,.95); color: #dbe7f2; border-radius: 8px; padding: 10px 14px; font-size: 11px; transition: .2s; }
+    .toast.show { opacity: 1; transform: translate(-50%,0); }
+    .help { position: absolute; right: 19px; bottom: 19px; color: #778496; font: 9px var(--mono); }
+    @media(max-width: 900px) {
+      .layout { grid-template-columns: 260px 1fr; }
+      .right-panel { display: none; }
+    }
+    @media(max-width: 600px) {
+      .topbar { padding: 0 13px; }
+      .top-meta { gap: 9px; font-size: 9px; }
+      .layout { display: block; inset: 62px 0 0; }
+      .left-panel { position: absolute; bottom: 10px; left: 10px; margin: 0; width: min(260px, calc(100vw - 20px)); max-height: 43vh; }
+      .stage-hud { top: 13px; }
+      .center-hint { display: none; }
+      .help { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="scene"></div>
+  <div class="vignette"></div>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M3 8c3-4 6 4 9 0s6 4 9 0M3 15c3-4 6 4 9 0s6 4 9 0"/></svg></div>
+      FLOW <small>FLUID LAB / 3D</small>
+    </div>
+    <div class="top-meta"><span class="live"><i class="dot"></i> SIMULATION LIVE</span><span id="clock">00:00</span><span>BUILD 01</span></div>
+  </header>
+  <main class="layout">
+    <aside class="panel left-panel">
+      <div class="panel-heading"><span class="eyebrow">실험 설정</span><span class="eyebrow">01 — 03</span></div>
+      <section class="section">
+        <div class="section-title">유체 종류 <span class="hint">FLUID</span></div>
+        <div class="select-wrap">
+          <select id="fluidType">
+            <option value="water">물 · Water</option>
+            <option value="smoke">연기 · Smoke</option>
+            <option value="honey">꿀 · Honey</option>
+            <option value="air">공기 · Air</option>
+            <option value="lava">용암 · Lava</option>
+          </select>
+        </div>
+        <div class="fluid-note"><span class="info-icon">i</span><span id="fluidDescription">낮은 점성의 물이 장애물 주위로 빠르게 흐릅니다.</span></div>
+      </section>
+      <section class="section">
+        <div class="section-title">가시성 색상 <span class="hint">VISUAL</span></div>
+        <div class="color-line"><input type="color" id="fluidColor" value="#59d9bc"><span class="color-value" id="colorValue">#59D9BC</span></div>
+        <div class="swatches">
+          <button class="swatch" data-color="#59d9bc" style="background:#59d9bc" aria-label="민트"></button>
+          <button class="swatch" data-color="#65a9ff" style="background:#65a9ff" aria-label="블루"></button>
+          <button class="swatch" data-color="#c48cff" style="background:#c48cff" aria-label="퍼플"></button>
+          <button class="swatch" data-color="#ff9d66" style="background:#ff9d66" aria-label="오렌지"></button>
+          <button class="swatch" data-color="#f1e58a" style="background:#f1e58a" aria-label="옐로"></button>
+          <button class="swatch" data-color="#f4779b" style="background:#f4779b" aria-label="핑크"></button>
+        </div>
+      </section>
+      <section class="section">
+        <div class="range-head"><label for="flowRate">유량</label><span class="range-value" id="flowValue">72%</span></div>
+        <input type="range" id="flowRate" min="10" max="250" value="72">
+        <div class="range-foot"><span>LOW</span><span>250%</span></div>
+        <div class="range-head" style="margin-top:16px"><label for="particleCount">입자 밀도</label><span class="range-value" id="particleValue">18K</span></div>
+        <input type="range" id="particleCount" min="4000" max="32000" step="1000" value="18000">
+        <div class="range-foot"><span>4K</span><span>32K</span></div>
+        <div class="range-head" style="margin-top:16px"><label for="particleLifetime">입자 수명</label><span class="range-value" id="lifetimeValue">8초</span></div>
+        <input type="range" id="particleLifetime" min="3" max="20" value="8">
+        <div class="range-foot"><span>3초</span><span>20초</span></div>
+        <div class="fluid-note"><span class="info-icon">i</span><span>수명이 끝난 입자는 사라지고 원류에서 새 입자가 방출됩니다.</span></div>
+      </section>
+      <section class="section">
+        <div class="section-title">표현 옵션 <span class="hint">DISPLAY</span></div>
+        <div class="toggle-row"><span>흐름 궤적</span><label class="switch"><input id="trailToggle" type="checkbox" checked><span class="slider"></span></label></div>
+        <div class="toggle-row"><span>장면 격자</span><label class="switch"><input id="gridToggle" type="checkbox" checked><span class="slider"></span></label></div>
+      </section>
+      <section class="section">
+        <div class="section-title">경계 조건 <span class="hint">BOUNDARY</span></div>
+        <div class="toggle-row"><span>좌측 벽면</span><label class="switch"><input id="wallToggle" type="checkbox" checked><span class="slider"></span></label></div>
+        <div class="fluid-note"><span class="info-icon">i</span><span>벽면을 끄면 해당 방향이 열린 경계가 됩니다.</span></div>
+      </section>
+      <section class="section">
+        <div class="section-title">장애물 배치 <span class="hint">OBSTACLES</span></div>
+        <div class="obstacle-tools">
+          <button class="tool-btn" data-shape="sphere"><span>◉</span>구체 추가</button>
+          <button class="tool-btn" data-shape="box"><span>▣</span>박스 추가</button>
+          <button class="tool-btn" data-shape="cylinder"><span>⬭</span>원기둥 추가</button>
+          <button class="tool-btn" id="clearObstacles"><span>⌫</span>모두 지우기</button>
+        </div>
+        <div id="obstacleList" class="empty-obstacles">장애물을 추가한 뒤 씬에서 드래그해 위치를 조정하세요.</div>
+      </section>
+    </aside>
+    <section class="stage">
+      <div class="stage-hud">
+        <span class="chip">DOMAIN <strong>10 × 6 × 12 m</strong></span>
+        <span class="chip">SOLVER <strong>3D GRID / 18K CELLS</strong></span>
+      </div>
+      <div class="center-hint">오브젝트 좌클릭 드래그: 이동 · 휠클릭 드래그: 회전 · 빈 곳 드래그: 시점 회전</div>
+    </section>
+    <aside class="panel right-panel">
+      <div class="panel-heading"><span class="eyebrow">실시간 모니터</span><span class="live"><i class="dot"></i> RUNNING</span></div>
+      <section class="section">
+        <div class="section-title">시뮬레이션 상태 <span class="hint">LIVE DATA</span></div>
+        <div class="stat-grid">
+          <div class="stat-card"><div class="stat-label">활성 입자</div><div class="stat-value" id="statParticles">18,000</div></div>
+          <div class="stat-card"><div class="stat-label">출구 속도</div><div class="stat-value" id="statVelocity">3.1 <small>m/s</small></div></div>
+          <div class="stat-card"><div class="stat-label">점성 계수</div><div class="stat-value" id="statViscosity">1.0 <small>cP</small></div></div>
+          <div class="stat-card"><div class="stat-label">경과 시간</div><div class="stat-value" id="statTime">00:00</div></div>
+        </div>
+      </section>
+      <section class="section">
+        <div class="section-title">시뮬레이션 제어 <span class="hint">CONTROL</span></div>
+        <div class="run-controls">
+          <button class="primary-btn" id="playButton">Ⅱ &nbsp; 일시 정지</button>
+          <button class="icon-btn" id="resetButton" title="시뮬레이션 초기화">↺</button>
+          <button class="icon-btn" id="cameraButton" title="카메라 초기화">⌖</button>
+        </div>
+      </section>
+      <section class="section">
+        <div class="section-title">빠른 프리셋 <span class="hint">PRESETS</span></div>
+        <div class="preset-row">
+          <button class="preset active" data-preset="stream">안정 흐름</button>
+          <button class="preset" data-preset="vortex">와류</button>
+          <button class="preset" data-preset="turbulent">난류</button>
+        </div>
+        <div class="legend"><span>LOW</span><span class="legend-bar"></span><span>HIGH VELOCITY</span></div>
+      </section>
+    </aside>
+  </main>
+  <div class="toast" id="toast"></div>
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+  </script>
+  <script type="module">
+    import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+    import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js";
+
+    const container = document.getElementById("scene");
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#080c13");
+    scene.fog = new THREE.FogExp2("#080c13", 0.027);
+    const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, .1, 100);
+    const initialCamera = new THREE.Vector3(10, 8, 13);
+    camera.position.copy(initialCamera);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 0, 0);
+    controls.enableDamping = true;
+    controls.dampingFactor = .06;
+    controls.minDistance = 7;
+    controls.maxDistance = 28;
+    controls.maxPolarAngle = Math.PI * .49;
+    scene.add(new THREE.HemisphereLight(0xc5e7ff, 0x111823, 1.35));
+    const keyLight = new THREE.DirectionalLight(0xb4fff0, 2.0);
+    keyLight.position.set(-5, 9, 7); scene.add(keyLight);
+    const rimLight = new THREE.PointLight(0x398cbb, 45, 28);
+    rimLight.position.set(4, 4, -4); scene.add(rimLight);
+
+    const grid = new THREE.GridHelper(12, 24, 0x344652, 0x1c2a35);
+    grid.position.y = -2.55; grid.material.transparent = true; grid.material.opacity = .55; scene.add(grid);
+    const gridGroup = new THREE.Group(); gridGroup.add(grid); scene.add(gridGroup);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.MeshBasicMaterial({ color: 0x101923, transparent: true, opacity: .22, side: THREE.DoubleSide }));
+    floor.rotation.x = -Math.PI / 2; floor.position.y = -2.57; scene.add(floor);
+
+    // Subtle wireframe volume boundary
+    const bounds = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(10, 5, 12)), new THREE.LineBasicMaterial({ color: 0x456071, transparent: true, opacity: .25 }));
+    scene.add(bounds);
+    const leftWall = new THREE.Group();
+    const wallMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(12, 5),
+      new THREE.MeshBasicMaterial({ color: 0x4a7a88, transparent: true, opacity: .105, side: THREE.DoubleSide, depthWrite: false })
+    );
+    wallMesh.rotation.y = Math.PI / 2;
+    wallMesh.position.set(-5, 0, 0);
+    leftWall.add(wallMesh);
+    const wallOutline = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(.015, 5, 12)),
+      new THREE.LineBasicMaterial({ color: 0x62a3aa, transparent: true, opacity: .55 })
+    );
+    wallOutline.position.set(-4.99, 0, 0);
+    leftWall.add(wallOutline);
+    scene.add(leftWall);
+    let wallEnabled = true;
+
+    const source = new THREE.Group();
+    const sourceMat = new THREE.MeshStandardMaterial({ color: 0x9df6df, emissive: 0x1d806c, emissiveIntensity: 1.1, metalness: .35, roughness: .28 });
+    const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(.25, .38, .72, 24, 1, true), sourceMat);
+    nozzle.rotation.x = Math.PI / 2; nozzle.position.z = -.12; source.add(nozzle);
+    const nozzleLip = new THREE.Mesh(new THREE.TorusGeometry(.28, .055, 10, 28), new THREE.MeshStandardMaterial({ color: 0xc8fff0, emissive: 0x2aa98d, emissiveIntensity: .8, metalness: .2 }));
+    nozzleLip.position.z = .26; source.add(nozzleLip);
+    const sourceCore = new THREE.Mesh(new THREE.SphereGeometry(.12, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    sourceCore.position.z = .31; source.add(sourceCore);
+    const sourceRing = new THREE.Mesh(new THREE.TorusGeometry(.47, .012, 6, 48), new THREE.MeshBasicMaterial({ color: 0x68e4c1, transparent: true, opacity: .58 }));
+    sourceRing.position.z = .32; source.add(sourceRing);
+    source.position.set(0, 0, -5.75); scene.add(source);
+    const sourceLight = new THREE.PointLight(0x5ce2c0, 3, 4); source.add(sourceLight);
+
+    const particleCountEl = document.getElementById("particleCount");
+    let count = Number(particleCountEl.value);
+    let positions = new Float32Array(count * 3);
+    let colors = new Float32Array(count * 3);
+    let particleBrightness = new Float32Array(count);
+    let ages = new Float32Array(count);
+    let aliveParticles = new Uint8Array(count);
+    let aliveParticleCount = count;
+    let freeParticles = [];
+    let spawnAccumulator = 0;
+    let particleLifetime = 8;
+    let geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage));
+    geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3).setUsage(THREE.DynamicDrawUsage));
+    const particleMaterial = new THREE.PointsMaterial({ size: .052, vertexColors: true, transparent: true, opacity: .92, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
+    let particles = new THREE.Points(geometry, particleMaterial);
+    scene.add(particles);
+    let trailPositions = new Float32Array(count * 6);
+    const trailGeometry = new THREE.BufferGeometry();
+    trailGeometry.setAttribute("position", new THREE.BufferAttribute(trailPositions, 3).setUsage(THREE.DynamicDrawUsage));
+    trailGeometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(count * 6), 3).setUsage(THREE.DynamicDrawUsage));
+    const trailMaterial = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: .2, depthWrite: false, blending: THREE.AdditiveBlending });
+    const trails = new THREE.LineSegments(trailGeometry, trailMaterial);
+    scene.add(trails);
+    let baseColor = new THREE.Color("#59d9bc");
+    let fluid = "water";
+    let flow = .72;
+    let running = true;
+    let elapsed = 0;
+    let preset = "stream";
+    let obstacles = [];
+    let selectedObstacle = null;
+    const raycaster = new THREE.Raycaster();
+    raycaster.params.Points.threshold = .1;
+    const pointer = new THREE.Vector2();
+    const dragPlane = new THREE.Plane();
+    const dragPoint = new THREE.Vector3();
+    const dragOffset = new THREE.Vector3();
+    let dragging = null;
+    let dragMode = "move";
+    let lastPointerX = 0;
+    let lastPointerY = 0;
+    let toastTimer;
+
+    const fluidData = {
+      water: { speed: 2.4, viscosity: 1, description: "낮은 점성의 물이 장애물 주위로 빠르게 흐릅니다." },
+      smoke: { speed: 1.2, viscosity: .15, description: "가벼운 연기가 넓게 퍼지며 부드럽게 상승합니다." },
+      honey: { speed: .65, viscosity: 1200, description: "점성이 높은 꿀이 느리고 묵직하게 흘러내립니다." },
+      air: { speed: 4.8, viscosity: .018, description: "공기가 빠르고 넓게 퍼지며 장애물 뒤에 와류를 만듭니다." },
+      lava: { speed: .42, viscosity: 800, description: "뜨겁고 점성 높은 용암이 천천히 밀려 흐릅니다." }
+    };
+    function currentFlowSpeed() {
+      return fluidData[fluid].speed * (.38 + flow * 1.25);
+    }
+
+    // A low-resolution 3D velocity grid carries the flow. Semi-Lagrangian
+    // advection plus a pressure projection keeps the field smooth and nearly
+    // divergence-free while remaining fast enough for an interactive browser.
+    const NX = 30, NY = 18, NZ = 34;
+    const DX = 10 / (NX - 1), DY = 5 / (NY - 1), DZ = 12 / (NZ - 1);
+    const CELL_COUNT = NX * NY * NZ;
+    const velocity = new Float32Array(CELL_COUNT * 3);
+    const advectedVelocity = new Float32Array(CELL_COUNT * 3);
+    const diffusedVelocity = new Float32Array(CELL_COUNT * 3);
+    let pressure = new Float32Array(CELL_COUNT);
+    let nextPressure = new Float32Array(CELL_COUNT);
+    const divergence = new Float32Array(CELL_COUNT);
+    const solidCells = new Uint8Array(CELL_COUNT);
+    const sampleScratch = new Float32Array(3);
+    const fieldPoint = new THREE.Vector3();
+    const localObstaclePoint = new THREE.Vector3();
+    const outletOffset = new THREE.Vector3();
+    const sourceForward = new THREE.Vector3();
+    const inverseObstacleRotation = new THREE.Quaternion();
+    const viscosityMix = { water: .025, smoke: .06, honey: .22, air: .012, lava: .28 };
+    const cellIndex = (i, j, k) => (k * NY + j) * NX + i;
+    const worldX = i => -5 + i * DX;
+    const worldY = j => -2.5 + j * DY;
+    const worldZ = k => -6 + k * DZ;
+
+    function sampleVelocity(field, x, y, z, out) {
+      const gx = THREE.MathUtils.clamp((x + 5) / DX, 0, NX - 1.001);
+      const gy = THREE.MathUtils.clamp((y + 2.5) / DY, 0, NY - 1.001);
+      const gz = THREE.MathUtils.clamp((z + 6) / DZ, 0, NZ - 1.001);
+      const x0 = Math.floor(gx), y0 = Math.floor(gy), z0 = Math.floor(gz);
+      const x1 = x0 + 1, y1 = y0 + 1, z1 = z0 + 1;
+      const tx = gx - x0, ty = gy - y0, tz = gz - z0;
+      const i000 = cellIndex(x0, y0, z0) * 3, i100 = cellIndex(x1, y0, z0) * 3;
+      const i010 = cellIndex(x0, y1, z0) * 3, i110 = cellIndex(x1, y1, z0) * 3;
+      const i001 = cellIndex(x0, y0, z1) * 3, i101 = cellIndex(x1, y0, z1) * 3;
+      const i011 = cellIndex(x0, y1, z1) * 3, i111 = cellIndex(x1, y1, z1) * 3;
+      for (let c = 0; c < 3; c++) {
+        const c00 = THREE.MathUtils.lerp(THREE.MathUtils.lerp(field[i000 + c], field[i100 + c], tx), THREE.MathUtils.lerp(field[i010 + c], field[i110 + c], tx), ty);
+        const c01 = THREE.MathUtils.lerp(THREE.MathUtils.lerp(field[i001 + c], field[i101 + c], tx), THREE.MathUtils.lerp(field[i011 + c], field[i111 + c], tx), ty);
+        out[c] = THREE.MathUtils.lerp(c00, c01, tz);
+      }
+      return out;
+    }
+
+    function rebuildSolidCells() {
+      solidCells.fill(0);
+      if (wallEnabled) {
+        for (let k = 0; k < NZ; k++) for (let j = 0; j < NY; j++) solidCells[cellIndex(0, j, k)] = 1;
+      }
+      const obstacleData = obstacles.map(object => {
+        inverseObstacleRotation.copy(object.quaternion).invert();
+        return { object, inverse: inverseObstacleRotation.clone(), shape: object.userData.shape };
+      });
+      for (let k = 0; k < NZ; k++) {
+        const z = worldZ(k);
+        for (let j = 0; j < NY; j++) {
+          const y = worldY(j);
+          for (let i = 0; i < NX; i++) {
+            const id = cellIndex(i, j, k);
+            if (solidCells[id]) continue;
+            const x = worldX(i);
+            for (const item of obstacleData) {
+              const object = item.object;
+              localObstaclePoint.set(x - object.position.x, y - object.position.y, z - object.position.z).applyQuaternion(item.inverse);
+              const p = localObstaclePoint;
+              const inside = item.shape === "sphere"
+                ? p.lengthSq() <= .62 * .62
+                : item.shape === "box"
+                  ? Math.abs(p.x) <= .56 && Math.abs(p.y) <= .56 && Math.abs(p.z) <= .56
+                  : p.x * p.x + p.z * p.z <= .48 * .48 && Math.abs(p.y) <= .625;
+              if (inside) { solidCells[id] = 1; break; }
+            }
+          }
+        }
+      }
+    }
+
+    function stepFluid(dt, targetSpeed, simTime) {
+      rebuildSolidCells();
+      sourceForward.set(0, 0, 1).applyQuaternion(source.quaternion).normalize();
+      const outletX = source.position.x + sourceForward.x * .48;
+      const outletY = source.position.y + sourceForward.y * .48;
+      const outletZ = source.position.z + sourceForward.z * .48;
+      const drag = Math.exp(-.018 * dt);
+
+      // Semi-Lagrangian advection, with an inlet jet and small physical forces.
+      for (let k = 0; k < NZ; k++) {
+        const z = worldZ(k);
+        for (let j = 0; j < NY; j++) {
+          const y = worldY(j);
+          for (let i = 0; i < NX; i++) {
+            const id = cellIndex(i, j, k), n = id * 3;
+            if (solidCells[id]) {
+              advectedVelocity[n] = advectedVelocity[n + 1] = advectedVelocity[n + 2] = 0;
+              continue;
+            }
+            const x = worldX(i);
+            sampleVelocity(velocity, x - velocity[n] * dt, y - velocity[n + 1] * dt, z - velocity[n + 2] * dt, sampleScratch);
+            let vx = sampleScratch[0] * drag;
+            let vy = sampleScratch[1] * drag;
+            let vz = sampleScratch[2] * drag;
+
+            outletOffset.set(x - outletX, y - outletY, z - outletZ);
+            const axial = outletOffset.dot(sourceForward);
+            const radialSq = Math.max(0, outletOffset.lengthSq() - axial * axial);
+            if (axial > -.12 && axial < .82 && radialSq < .58 * .58) {
+              const weight = (1 - radialSq / (.58 * .58)) * (1 - Math.abs(axial - .28) / .58);
+              const blend = 1 - Math.exp(-dt * 15 * Math.max(0, weight));
+              vx = THREE.MathUtils.lerp(vx, sourceForward.x * targetSpeed, blend);
+              vy = THREE.MathUtils.lerp(vy, sourceForward.y * targetSpeed, blend);
+              vz = THREE.MathUtils.lerp(vz, sourceForward.z * targetSpeed, blend);
+            }
+            if (fluid === "smoke") vy += .16 * dt;
+            if (preset === "vortex") {
+              const dx = x, dz = z - .8;
+              const strength = Math.exp(-(dx * dx + dz * dz) / 10) * .48;
+              vx += -dz * strength * dt;
+              vz += dx * strength * dt;
+            } else if (preset === "turbulent") {
+              vx += Math.sin(y * 3.7 + simTime * 2.1 + z) * .16 * dt;
+              vy += Math.cos(x * 3.1 - simTime * 1.8 + z * .6) * .12 * dt;
+              vz += Math.sin(x * 2 + y * 2 + simTime * 2.8) * .14 * dt;
+            }
+            advectedVelocity[n] = vx;
+            advectedVelocity[n + 1] = vy;
+            advectedVelocity[n + 2] = vz;
+          }
+        }
+      }
+
+      // Viscous diffusion: high-viscosity fluids smooth out velocity gradients faster.
+      const mix = THREE.MathUtils.clamp(viscosityMix[fluid] * dt * 8, .001, .16);
+      for (let k = 0; k < NZ; k++) for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+        const id = cellIndex(i, j, k), n = id * 3;
+        if (solidCells[id]) {
+          diffusedVelocity[n] = diffusedVelocity[n + 1] = diffusedVelocity[n + 2] = 0;
+          continue;
+        }
+        let neighbors = 0, sx = 0, sy = 0, sz = 0, q, m;
+        if (i > 0 && !solidCells[q = id - 1]) { m = q * 3; sx += advectedVelocity[m]; sy += advectedVelocity[m + 1]; sz += advectedVelocity[m + 2]; neighbors++; }
+        if (i + 1 < NX && !solidCells[q = id + 1]) { m = q * 3; sx += advectedVelocity[m]; sy += advectedVelocity[m + 1]; sz += advectedVelocity[m + 2]; neighbors++; }
+        if (j > 0 && !solidCells[q = id - NX]) { m = q * 3; sx += advectedVelocity[m]; sy += advectedVelocity[m + 1]; sz += advectedVelocity[m + 2]; neighbors++; }
+        if (j + 1 < NY && !solidCells[q = id + NX]) { m = q * 3; sx += advectedVelocity[m]; sy += advectedVelocity[m + 1]; sz += advectedVelocity[m + 2]; neighbors++; }
+        if (k > 0 && !solidCells[q = id - NX * NY]) { m = q * 3; sx += advectedVelocity[m]; sy += advectedVelocity[m + 1]; sz += advectedVelocity[m + 2]; neighbors++; }
+        if (k + 1 < NZ && !solidCells[q = id + NX * NY]) { m = q * 3; sx += advectedVelocity[m]; sy += advectedVelocity[m + 1]; sz += advectedVelocity[m + 2]; neighbors++; }
+        if (neighbors) {
+          diffusedVelocity[n] = THREE.MathUtils.lerp(advectedVelocity[n], sx / neighbors, mix);
+          diffusedVelocity[n + 1] = THREE.MathUtils.lerp(advectedVelocity[n + 1], sy / neighbors, mix);
+          diffusedVelocity[n + 2] = THREE.MathUtils.lerp(advectedVelocity[n + 2], sz / neighbors, mix);
+        } else {
+          diffusedVelocity[n] = advectedVelocity[n]; diffusedVelocity[n + 1] = advectedVelocity[n + 1]; diffusedVelocity[n + 2] = advectedVelocity[n + 2];
+        }
+      }
+
+      // Estimate divergence and solve the pressure Poisson equation with Jacobi iterations.
+      const invDx = 1 / (2 * DX), invDy = 1 / (2 * DY), invDz = 1 / (2 * DZ);
+      const idx2 = 1 / (DX * DX), idy2 = 1 / (DY * DY), idz2 = 1 / (DZ * DZ);
+      const pressureDenom = 2 * (idx2 + idy2 + idz2);
+      pressure.fill(0);
+      for (let k = 0; k < NZ; k++) for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+        const id = cellIndex(i, j, k), n = id * 3;
+        if (solidCells[id]) { divergence[id] = 0; continue; }
+        const l = i > 0 ? id - 1 : id, r = i + 1 < NX ? id + 1 : id;
+        const b = j > 0 ? id - NX : id, t = j + 1 < NY ? id + NX : id;
+        const back = k > 0 ? id - NX * NY : id, front = k + 1 < NZ ? id + NX * NY : id;
+        divergence[id] = (diffusedVelocity[r * 3] - diffusedVelocity[l * 3]) * invDx
+          + (diffusedVelocity[t * 3 + 1] - diffusedVelocity[b * 3 + 1]) * invDy
+          + (diffusedVelocity[front * 3 + 2] - diffusedVelocity[back * 3 + 2]) * invDz;
+      }
+      for (let iteration = 0; iteration < 16; iteration++) {
+        for (let k = 0; k < NZ; k++) for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+          const id = cellIndex(i, j, k);
+          if (solidCells[id]) { nextPressure[id] = 0; continue; }
+          const l = i > 0 ? id - 1 : id, r = i + 1 < NX ? id + 1 : id;
+          const b = j > 0 ? id - NX : id, t = j + 1 < NY ? id + NX : id;
+          const back = k > 0 ? id - NX * NY : id, front = k + 1 < NZ ? id + NX * NY : id;
+          const center = pressure[id];
+          const pl = solidCells[l] ? center : pressure[l], pr = solidCells[r] ? center : pressure[r];
+          const pb = solidCells[b] ? center : pressure[b], pt = solidCells[t] ? center : pressure[t];
+          const pk = solidCells[back] ? center : pressure[back], pf = solidCells[front] ? center : pressure[front];
+          nextPressure[id] = (idx2 * (pl + pr) + idy2 * (pb + pt) + idz2 * (pk + pf) - divergence[id] / dt) / pressureDenom;
+        }
+        const swap = pressure; pressure = nextPressure; nextPressure = swap;
+      }
+
+      // Subtract the pressure gradient to project the velocity onto an incompressible field.
+      for (let k = 0; k < NZ; k++) for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+        const id = cellIndex(i, j, k), n = id * 3;
+        if (solidCells[id]) { velocity[n] = velocity[n + 1] = velocity[n + 2] = 0; continue; }
+        const l = i > 0 ? id - 1 : id, r = i + 1 < NX ? id + 1 : id;
+        const b = j > 0 ? id - NX : id, t = j + 1 < NY ? id + NX : id;
+        const back = k > 0 ? id - NX * NY : id, front = k + 1 < NZ ? id + NX * NY : id;
+        const center = pressure[id];
+        const pl = solidCells[l] ? center : pressure[l], pr = solidCells[r] ? center : pressure[r];
+        const pb = solidCells[b] ? center : pressure[b], pt = solidCells[t] ? center : pressure[t];
+        const pk = solidCells[back] ? center : pressure[back], pf = solidCells[front] ? center : pressure[front];
+        let vx = diffusedVelocity[n] - dt * (pr - pl) * invDx;
+        let vy = diffusedVelocity[n + 1] - dt * (pt - pb) * invDy;
+        let vz = diffusedVelocity[n + 2] - dt * (pf - pk) * invDz;
+        if (solidCells[l]) vx = Math.max(0, vx);
+        if (solidCells[r]) vx = Math.min(0, vx);
+        if (solidCells[b]) vy = Math.max(0, vy);
+        if (solidCells[t]) vy = Math.min(0, vy);
+        if (solidCells[back]) vz = Math.max(0, vz);
+        if (solidCells[front]) vz = Math.min(0, vz);
+        velocity[n] = vx; velocity[n + 1] = vy; velocity[n + 2] = vz;
+      }
+    }
+
+    function primeFluidField() {
+      velocity.fill(0);
+      sourceForward.set(0, 0, 1).applyQuaternion(source.quaternion).normalize();
+      const speed = currentFlowSpeed();
+      const outlet = source.position.clone().addScaledVector(sourceForward, .48);
+      for (let k = 0; k < NZ; k++) for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+        const x = worldX(i) - outlet.x, y = worldY(j) - outlet.y, z = worldZ(k) - outlet.z;
+        const axial = x * sourceForward.x + y * sourceForward.y + z * sourceForward.z;
+        const radialSq = Math.max(0, x * x + y * y + z * z - axial * axial);
+        if (axial > 0 && axial < 8 && radialSq < 3) {
+          const strength = Math.exp(-radialSq * .8 - axial * .018);
+          const n = cellIndex(i, j, k) * 3;
+          velocity[n] = sourceForward.x * speed * strength;
+          velocity[n + 1] = sourceForward.y * speed * strength;
+          velocity[n + 2] = sourceForward.z * speed * strength;
+        }
+      }
+      const solverDt = 1 / 30;
+      for (let i = 0; i < 8; i++) stepFluid(solverDt, speed, 0);
+    }
+
+    function resetParticles() {
+      count = Number(particleCountEl.value);
+      positions = new Float32Array(count * 3);
+      colors = new Float32Array(count * 3);
+      particleBrightness = new Float32Array(count);
+      ages = new Float32Array(count);
+      for (let i = 0; i < count; i++) {
+        const p = randomParticle(true);
+        positions.set(p, i * 3);
+        ages[i] = Math.random() * particleLifetime;
+      }
+      aliveParticles = new Uint8Array(count);
+      aliveParticles.fill(1);
+      aliveParticleCount = count;
+      freeParticles = [];
+      spawnAccumulator = 0;
+      geometry.dispose();
+      geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage));
+      geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3).setUsage(THREE.DynamicDrawUsage));
+      particles.geometry = geometry;
+      trailPositions = new Float32Array(count * 6);
+      trailGeometry.dispose();
+      trailGeometry.setAttribute("position", new THREE.BufferAttribute(trailPositions, 3).setUsage(THREE.DynamicDrawUsage));
+      trailGeometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(count * 6), 3).setUsage(THREE.DynamicDrawUsage));
+      paintParticles();
+      primeFluidField();
+      document.getElementById("statParticles").textContent = count.toLocaleString("en-US");
+    }
+    function randomParticle(seed = false) {
+      if (seed) return [source.position.x + (Math.random() - .5) * .36, source.position.y + (Math.random() - .5) * .36, -5.4 + Math.random() * 11.8];
+      const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(source.quaternion).normalize();
+      return [
+        source.position.x + forward.x * .45 + (Math.random() - .5) * .36,
+        source.position.y + forward.y * .45 + (Math.random() - .5) * .36,
+        source.position.z + forward.z * .45 + (Math.random() - .5) * .36
+      ];
+    }
+    function retireParticle(index) {
+      if (!aliveParticles[index]) return;
+      aliveParticles[index] = 0;
+      aliveParticleCount--;
+      freeParticles.push(index);
+      const p = index * 3, t = index * 6;
+      positions[p] = positions[p + 1] = positions[p + 2] = 10000;
+      trailPositions[t] = trailPositions[t + 1] = trailPositions[t + 2] = 10000;
+      trailPositions[t + 3] = trailPositions[t + 4] = trailPositions[t + 5] = 10000;
+    }
+    function paintParticles() {
+      for (let i = 0; i < count; i++) {
+        particleBrightness[i] = .56 + Math.random() * .62;
+        setParticleColor(i);
+      }
+      geometry.attributes.color.needsUpdate = true;
+      trailGeometry.attributes.color.needsUpdate = true;
+    }
+    function setParticleColor(index, fade = 1) {
+      const p = index * 3, t = index * 6, b = particleBrightness[index] * fade;
+      colors[p] = baseColor.r * b; colors[p + 1] = baseColor.g * b; colors[p + 2] = baseColor.b * b;
+      const trailColors = trailGeometry.attributes.color.array;
+      for (let end = 0; end < 2; end++) {
+        const j = t + end * 3, glow = (end === 0 ? .12 : .45) * b;
+        trailColors[j] = baseColor.r * glow; trailColors[j + 1] = baseColor.g * glow; trailColors[j + 2] = baseColor.b * glow;
+      }
+    }
+    function showToast(text) {
+      const el = document.getElementById("toast"); el.textContent = text; el.classList.add("show");
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 1700);
+    }
+    const material = new THREE.MeshStandardMaterial({ color: 0x708397, metalness: .42, roughness: .37, transparent: true, opacity: .88 });
+    const selectedMaterial = new THREE.MeshStandardMaterial({ color: 0x8fdcc9, emissive: 0x1b5a50, emissiveIntensity: .45, metalness: .35, roughness: .3, transparent: true, opacity: .92 });
+    function addObstacle(shape) {
+      let mesh, label;
+      if (shape === "sphere") { mesh = new THREE.Mesh(new THREE.SphereGeometry(.62, 32, 24), material.clone()); label = "구체"; }
+      else if (shape === "box") { mesh = new THREE.Mesh(new THREE.BoxGeometry(1.12, 1.12, 1.12), material.clone()); label = "박스"; }
+      else { mesh = new THREE.Mesh(new THREE.CylinderGeometry(.48, .48, 1.25, 28), material.clone()); label = "원기둥"; }
+      mesh.position.set((Math.random() - .5) * 2.8, (Math.random() - .5) * .5, (Math.random() - .5) * 2.2);
+      mesh.userData = { shape, label, id: crypto.randomUUID(), baseMaterial: mesh.material };
+      scene.add(mesh); obstacles.push(mesh); selectObstacle(mesh); renderObstacleList();
+      showToast(`${label} 장애물을 추가했습니다.`);
+    }
+    function selectObstacle(mesh) {
+      if (selectedObstacle) selectedObstacle.material = selectedObstacle.userData.baseMaterial;
+      selectedObstacle = mesh;
+      if (mesh) mesh.material = selectedMaterial;
+      renderObstacleList();
+    }
+    function renderObstacleList() {
+      const el = document.getElementById("obstacleList");
+      if (!obstacles.length) { el.className = "empty-obstacles"; el.textContent = "장애물을 추가한 뒤 씬에서 드래그해 위치를 조정하세요."; return; }
+      el.className = "obstacle-list";
+      el.innerHTML = obstacles.map((o, i) => `<div class="obstacle-item ${o === selectedObstacle ? "active" : ""}" data-id="${o.userData.id}"><span>${o.userData.label} ${String(i + 1).padStart(2, "0")}</span><button class="remove-obstacle" data-remove="${o.userData.id}" aria-label="삭제">×</button></div>`).join("");
+      el.querySelectorAll(".obstacle-item").forEach(row => row.addEventListener("click", e => {
+        if (e.target.closest("[data-remove]")) {
+          const target = obstacles.find(o => o.userData.id === e.target.closest("[data-remove]").dataset.remove);
+          if (target) { scene.remove(target); target.geometry.dispose(); target.material.dispose(); obstacles = obstacles.filter(o => o !== target); if (selectedObstacle === target) selectedObstacle = null; renderObstacleList(); }
+          return;
+        }
+        selectObstacle(obstacles.find(o => o.userData.id === row.dataset.id));
+      }));
+    }
+    function updatePointer(e) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+    }
+    renderer.domElement.addEventListener("pointerdown", e => {
+      if (e.button !== 0 && e.button !== 1) return;
+      updatePointer(e);
+      const hits = raycaster.intersectObjects([source, ...obstacles], true);
+      if (!hits.length) return;
+      let object = hits[0].object;
+      while (object.parent && object !== source && !obstacles.includes(object)) object = object.parent;
+      if (object === source) dragging = source;
+      else if (obstacles.includes(object)) { selectObstacle(object); dragging = object; }
+      if (dragging) {
+        dragMode = e.button === 1 ? "rotate" : "move";
+        controls.enabled = false;
+        renderer.domElement.setPointerCapture(e.pointerId);
+        if (dragMode === "move") {
+          camera.getWorldDirection(dragPlane.normal);
+          dragPlane.setFromNormalAndCoplanarPoint(dragPlane.normal, dragging.position);
+          if (raycaster.ray.intersectPlane(dragPlane, dragPoint)) dragOffset.copy(dragging.position).sub(dragPoint);
+        }
+        lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+        e.preventDefault();
+      }
+    });
+    renderer.domElement.addEventListener("pointermove", e => {
+      if (!dragging) return;
+      if (dragMode === "rotate") {
+        const dx = e.clientX - lastPointerX;
+        const dy = e.clientY - lastPointerY;
+        const cameraRight = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0).normalize();
+        const cameraUp = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1).normalize();
+        dragging.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(cameraUp, dx * .012));
+        dragging.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(cameraRight, dy * .012));
+        lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+        return;
+      }
+      updatePointer(e);
+      if (raycaster.ray.intersectPlane(dragPlane, dragPoint)) {
+        dragging.position.x = THREE.MathUtils.clamp(dragPoint.x + dragOffset.x, -4.5, 4.5);
+        dragging.position.y = THREE.MathUtils.clamp(dragPoint.y + dragOffset.y, -2.1, 2.1);
+        dragging.position.z = THREE.MathUtils.clamp(dragPoint.z + dragOffset.z, -5.4, 5.4);
+      }
+    });
+    function stopDrag() { dragging = null; dragMode = "move"; controls.enabled = true; }
+    renderer.domElement.addEventListener("pointerup", stopDrag);
+    renderer.domElement.addEventListener("pointercancel", stopDrag);
+
+    document.querySelectorAll(".tool-btn[data-shape]").forEach(btn => btn.addEventListener("click", () => addObstacle(btn.dataset.shape)));
+    document.getElementById("clearObstacles").addEventListener("click", () => {
+      obstacles.forEach(o => { scene.remove(o); o.geometry.dispose(); o.material.dispose(); });
+      obstacles = []; selectedObstacle = null; renderObstacleList(); showToast("장애물을 모두 제거했습니다.");
+    });
+    document.getElementById("fluidType").addEventListener("change", e => {
+      fluid = e.target.value;
+      document.getElementById("fluidDescription").textContent = fluidData[fluid].description;
+      document.getElementById("statViscosity").innerHTML = `${fluidData[fluid].viscosity >= 100 ? fluidData[fluid].viscosity.toLocaleString() : fluidData[fluid].viscosity} <small>cP</small>`;
+      document.getElementById("statVelocity").innerHTML = `${currentFlowSpeed().toFixed(1)} <small>m/s</small>`;
+      if (fluid === "lava") setColor("#ff8758");
+      if (fluid === "smoke") setColor("#a5aeb9");
+      if (fluid === "water") setColor("#59d9bc");
+      if (fluid === "honey") setColor("#e8b55d");
+      if (fluid === "air") setColor("#65a9ff");
+      showToast(`${e.target.options[e.target.selectedIndex].text} 적용`);
+    });
+    function setColor(value) {
+      baseColor.set(value); document.getElementById("fluidColor").value = value;
+      document.getElementById("colorValue").textContent = value.toUpperCase(); paintParticles();
+    }
+    document.getElementById("fluidColor").addEventListener("input", e => setColor(e.target.value));
+    document.querySelectorAll(".swatch").forEach(b => b.addEventListener("click", () => setColor(b.dataset.color)));
+    document.getElementById("flowRate").addEventListener("input", e => {
+      flow = Number(e.target.value) / 100;
+      document.getElementById("flowValue").textContent = `${e.target.value}%`;
+      document.getElementById("statVelocity").innerHTML = `${currentFlowSpeed().toFixed(1)} <small>m/s</small>`;
+    });
+    document.getElementById("particleLifetime").addEventListener("input", e => {
+      particleLifetime = Number(e.target.value);
+      document.getElementById("lifetimeValue").textContent = `${particleLifetime}초`;
+      paintParticles();
+    });
+    particleCountEl.addEventListener("change", e => {
+      document.getElementById("particleValue").textContent = `${Math.round(Number(e.target.value) / 1000)}K`; resetParticles();
+    });
+    document.getElementById("trailToggle").addEventListener("change", e => {
+      particleMaterial.size = e.target.checked ? .052 : .075;
+      particleMaterial.opacity = e.target.checked ? .92 : .75;
+      particleMaterial.blending = e.target.checked ? THREE.AdditiveBlending : THREE.NormalBlending;
+      trails.visible = e.target.checked;
+    });
+    document.getElementById("gridToggle").addEventListener("change", e => { gridGroup.visible = e.target.checked; floor.visible = e.target.checked; });
+    document.getElementById("wallToggle").addEventListener("change", e => {
+      wallEnabled = e.target.checked;
+      leftWall.visible = wallEnabled;
+      showToast(wallEnabled ? "좌측 벽면을 켰습니다." : "좌측 벽면을 열었습니다.");
+    });
+    document.getElementById("playButton").addEventListener("click", e => {
+      running = !running; e.currentTarget.innerHTML = running ? "Ⅱ &nbsp; 일시 정지" : "▶ &nbsp; 계속하기";
+      document.querySelector(".right-panel .live").innerHTML = `<i class="dot"></i> ${running ? "RUNNING" : "PAUSED"}`;
+    });
+    document.getElementById("resetButton").addEventListener("click", () => { elapsed = 0; resetParticles(); showToast("시뮬레이션을 초기화했습니다."); });
+    document.getElementById("cameraButton").addEventListener("click", () => { camera.position.copy(initialCamera); controls.target.set(0, 0, 0); controls.update(); });
+    document.querySelectorAll(".preset").forEach(btn => btn.addEventListener("click", () => {
+      preset = btn.dataset.preset; document.querySelectorAll(".preset").forEach(b => b.classList.toggle("active", b === btn));
+      showToast(`${btn.textContent} 프리셋 적용`);
+    }));
+
+    resetParticles();
+    const clock = new THREE.Clock();
+    let frame = 0;
+    let solverAccumulator = 0;
+    const solverStep = 1 / 30;
+    const particleVelocity = new Float32Array(3);
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), .04);
+      controls.update();
+      if (running) {
+        elapsed += dt;
+        const speed = currentFlowSpeed();
+        solverAccumulator += dt;
+        while (solverAccumulator >= solverStep) {
+          stepFluid(solverStep, speed, elapsed);
+          solverAccumulator -= solverStep;
+        }
+        let fadingColorsChanged = false;
+        for (let i = 0; i < count; i++) {
+          if (!aliveParticles[i]) continue;
+          const k = i * 3;
+          let x = positions[k], y = positions[k + 1], z = positions[k + 2];
+          sampleVelocity(velocity, x, y, z, particleVelocity);
+          ages[i] += dt;
+          if (ages[i] >= particleLifetime) {
+            retireParticle(i);
+            continue;
+          }
+          const fadeWindow = Math.min(.8, particleLifetime * .15);
+          if (ages[i] > particleLifetime - fadeWindow) {
+            setParticleColor(i, (particleLifetime - ages[i]) / fadeWindow);
+            fadingColorsChanged = true;
+          }
+          const phase = i * 12.9898;
+          const phaseTime = elapsed * 1.4 + phase;
+          const jitter = preset === "turbulent" ? .035 : .006;
+          x += particleVelocity[0] * dt + Math.sin(phaseTime + z) * jitter * dt;
+          y += particleVelocity[1] * dt + Math.cos(phaseTime * .8 + x) * jitter * dt;
+          z += particleVelocity[2] * dt;
+          // Collision correction prevents particles from leaking through a coarse grid cell.
+          for (const obstacle of obstacles) {
+            const dx = x - obstacle.position.x, dy = y - obstacle.position.y, dz = z - obstacle.position.z;
+            const radius = obstacle.userData.shape === "sphere" ? .76 : obstacle.userData.shape === "box" ? .82 : .65;
+            const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (dist < radius) {
+              const inv = 1 / Math.max(dist, .04);
+              x += dx * inv * dt * (1.6 + speed * .3);
+              y += dy * inv * dt * (1.2 + speed * .2);
+              z -= dt * (.9 + speed * .22);
+              x += Math.sin(phaseTime) * dt * .38;
+            } else if (Math.abs(dz) < radius * 2.2 && Math.abs(dx) < radius * 1.8 && Math.abs(dy) < radius * 1.8) {
+              x += Math.sign(dx || 1) * dt * .2;
+              y += Math.sign(dy || 1) * dt * .08;
+            }
+          }
+          if (wallEnabled && x < -4.92) x = -4.92;
+          if (z > 6 || z < -6 || Math.abs(x) > 5.1 || Math.abs(y) > 2.6) {
+            retireParticle(i);
+            continue;
+          }
+          positions[k] = x; positions[k + 1] = y; positions[k + 2] = z;
+          const t = i * 6;
+          trailPositions[t] = x - particleVelocity[0] * .06;
+          trailPositions[t + 1] = y - particleVelocity[1] * .06;
+          trailPositions[t + 2] = z - particleVelocity[2] * .06;
+          trailPositions[t + 3] = x; trailPositions[t + 4] = y; trailPositions[t + 5] = z;
+        }
+        // Dead parcels disappear; the inlet emits replacements at a controlled rate.
+        if (freeParticles.length) {
+          const emissionRate = count * Math.max(1 / particleLifetime, speed / 9);
+          spawnAccumulator = Math.min(spawnAccumulator + emissionRate * dt, freeParticles.length);
+        } else {
+          spawnAccumulator = Math.min(spawnAccumulator, .999);
+        }
+        let birthsDue = Math.floor(spawnAccumulator);
+        while (birthsDue > 0 && freeParticles.length) {
+          const index = freeParticles.pop();
+          const p = randomParticle();
+          const k = index * 3, t = index * 6;
+          positions[k] = p[0]; positions[k + 1] = p[1]; positions[k + 2] = p[2];
+          trailPositions[t] = trailPositions[t + 3] = p[0];
+          trailPositions[t + 1] = trailPositions[t + 4] = p[1];
+          trailPositions[t + 2] = trailPositions[t + 5] = p[2];
+          ages[index] = 0;
+          aliveParticles[index] = 1;
+          particleBrightness[index] = .56 + Math.random() * .62;
+          setParticleColor(index);
+          fadingColorsChanged = true;
+          aliveParticleCount++;
+          spawnAccumulator -= 1;
+          birthsDue--;
+        }
+        geometry.attributes.position.needsUpdate = true;
+        trailGeometry.attributes.position.needsUpdate = true;
+        if (fadingColorsChanged) {
+          geometry.attributes.color.needsUpdate = true;
+          trailGeometry.attributes.color.needsUpdate = true;
+        }
+        if (++frame % 8 === 0) {
+          const m = Math.floor(elapsed / 60).toString().padStart(2, "0");
+          const s = Math.floor(elapsed % 60).toString().padStart(2, "0");
+          document.getElementById("statTime").textContent = `${m}:${s}`;
+          document.getElementById("clock").textContent = `${m}:${s}`;
+          document.getElementById("statParticles").textContent = aliveParticleCount.toLocaleString("en-US");
+        }
+      }
+      sourceRing.rotation.z += dt * .55;
+      renderer.render(scene, camera);
+    }
+    animate();
+    addEventListener("resize", () => {
+      camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    });
+  </script>
+</body>
+</html>
