@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07100f">
+  <meta name="description" content="FLOW — 3D Fluid Lab 프로젝트 소개 웹 슬라이드">
+  <title>FLOW — 3D Fluid Lab | 프로젝트 소개</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07100f;
+      --surface: #101a19;
+      --text: #f2f7f4;
+      --muted: #9aa9a3;
+      --mint: #78f0c7;
+      --blue: #73baff;
+      --line: rgba(207, 237, 224, .14);
+      --mono: "DM Mono", monospace;
+      --sans: "Manrope", "Noto Sans KR", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; }
+    body {
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 78% 16%, rgba(28, 102, 83, .2), transparent 34%),
+        radial-gradient(ellipse at 8% 100%, rgba(36, 74, 105, .17), transparent 38%),
+        var(--bg);
+      color: var(--text);
+      font: 16px/1.6 var(--sans);
+    }
+    button, a { font: inherit; }
+    button { color: inherit; }
+    .grain {
+      position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .12;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.24'/%3E%3C/svg%3E");
+    }
+    .topline {
+      position: fixed; z-index: 20; inset: 0 0 auto; height: 66px; padding: 0 5.2vw;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--line); background: rgba(7, 16, 15, .74); backdrop-filter: blur(16px);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; font-weight: 800; letter-spacing: -.04em; }
+    .brand-mark {
+      display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px;
+      color: #062019; background: var(--mint); box-shadow: 0 0 24px rgba(120, 240, 199, .2);
+    }
+    .brand-mark svg { width: 19px; }
+    .brand small, .top-meta, .eyebrow, .slide-index, .foot-label, .kbd {
+      font: 10px var(--mono); letter-spacing: .12em; text-transform: uppercase;
+    }
+    .brand small { color: #91a59b; margin-left: 4px; font-size: 9px; }
+    .top-meta { display: flex; align-items: center; gap: 23px; color: #9aaba3; letter-spacing: .08em; }
+    .top-meta a { color: var(--mint); text-decoration: none; }
+    .live-dot { display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 12px var(--mint); animation: pulse 1.9s infinite; }
+    .deck { position: relative; width: 100%; height: 100%; }
+    .slide {
+      position: absolute; inset: 66px 0 66px; padding: 6vh 9.2vw 5vh;
+      display: grid; align-content: center; opacity: 0; visibility: hidden;
+      transform: translateY(20px) scale(.99);
+      transition: opacity .55s ease, transform .65s cubic-bezier(.2,.75,.2,1), visibility .55s;
+      overflow: hidden;
+    }
+    .slide.active { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
+    .slide-inner { width: min(1180px, 100%); margin: 0 auto; position: relative; z-index: 1; }
+    .eyebrow { color: var(--mint); display: flex; align-items: center; gap: 10px; margin-bottom: 21px; }
+    .eyebrow::before { content: ""; width: 27px; height: 1px; background: var(--mint); }
+    h1, h2, h3, p { margin: 0; }
+    h1 { max-width: 840px; font-size: clamp(48px, 8.2vw, 112px); line-height: .99; letter-spacing: -.075em; }
+    h2 { max-width: 820px; font-size: clamp(36px, 5.2vw, 69px); line-height: 1.12; letter-spacing: -.065em; }
+    h3 { font-size: clamp(17px, 1.8vw, 23px); line-height: 1.35; letter-spacing: -.035em; }
+    .accent { color: var(--mint); }
+    .lede { max-width: 620px; margin-top: 24px; color: #b1c0b8; font-size: clamp(16px, 1.7vw, 21px); line-height: 1.8; }
+    .hero { min-height: 100%; }
+    .hero-copy { position: relative; z-index: 2; }
+    .hero h1 span { display: block; }
+    .hero-note { display: flex; align-items: center; gap: 12px; margin-top: 38px; color: #91a39a; font: 11px var(--mono); letter-spacing: .06em; }
+    .hero-note::before { content: ""; width: 48px; height: 1px; background: var(--mint); }
+    .orbital {
+      position: absolute; width: min(44vw, 570px); aspect-ratio: 1; right: 1%; top: 50%;
+      transform: translateY(-48%); border: 1px solid rgba(120, 240, 199, .15); border-radius: 50%;
+      box-shadow: inset 0 0 80px rgba(62, 195, 151, .04), 0 0 100px rgba(31, 129, 99, .07);
+    }
+    .orbital::before, .orbital::after { content: ""; position: absolute; border: 1px solid rgba(120,240,199,.12); border-radius: 50%; inset: 12%; transform: rotateX(68deg) rotate(-28deg); }
+    .orbital::after { inset: 25%; transform: rotateX(70deg) rotate(34deg); }
+    .flow-line { position: absolute; width: 75%; height: 2px; left: 11%; top: 50%; background: linear-gradient(90deg, transparent, var(--mint), #65b8ff, transparent); filter: drop-shadow(0 0 8px rgba(120,240,199,.8)); transform: rotate(-27deg); }
+    .flow-line::before { content: ""; position: absolute; inset: -5px 0; background: inherit; filter: blur(8px); opacity: .55; }
+    .particle-field { position: absolute; inset: 0; overflow: hidden; }
+    .particle { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #b4ffe6; box-shadow: 0 0 14px #68efc1; animation: drift var(--dur) linear infinite; animation-delay: var(--delay); opacity: 0; }
+    .ghost { position: absolute; right: 8%; bottom: 7%; color: rgba(208, 244, 226, .035); font: 800 clamp(100px, 18vw, 245px)/1 var(--sans); letter-spacing: -.1em; user-select: none; }
+    .split { display: grid; grid-template-columns: 1fr .92fr; gap: clamp(35px, 7vw, 100px); align-items: center; }
+    .statement { padding-left: 24px; border-left: 1px solid rgba(120,240,199,.35); color: #b9c8c1; font-size: clamp(16px, 1.6vw, 20px); line-height: 1.8; }
+    .statement strong { color: var(--text); font-weight: 600; }
+    .why-visual { position: relative; min-height: 330px; display: grid; place-items: center; }
+    .invisible-word { color: rgba(218,242,230,.12); font: 800 clamp(48px, 7vw, 88px)/1 var(--sans); letter-spacing: -.08em; transform: rotate(-9deg); }
+    .why-visual svg { position: absolute; width: 100%; max-width: 500px; overflow: visible; }
+    .why-visual .stream { fill: none; stroke: url(#stream); stroke-width: 2; stroke-dasharray: 9 11; animation: dash 2.4s linear infinite; }
+    .callout {
+      position: absolute; left: 4%; bottom: 4%; padding: 11px 14px; border: 1px solid var(--line);
+      border-radius: 10px; color: #aec0b7; background: rgba(10,20,18,.86); font: 10px var(--mono);
+    }
+    .capture-frame {
+      position: relative; padding: 10px; border: 1px solid rgba(169, 205, 189, .2); border-radius: 15px;
+      background: linear-gradient(145deg, rgba(255,255,255,.08), rgba(255,255,255,.015));
+      box-shadow: 0 28px 90px rgba(0,0,0,.45), 0 0 50px rgba(75,189,149,.07);
+      transform: perspective(1100px) rotateY(-4deg) rotateX(2deg);
+    }
+    .capture-frame img { display: block; width: 100%; height: auto; border-radius: 8px; }
+    .capture-label { display: flex; justify-content: space-between; margin: 12px 5px 2px; color: #90a49a; font: 9px var(--mono); letter-spacing: .07em; }
+    .what-grid { display: grid; grid-template-columns: .86fr 1.14fr; gap: clamp(30px, 6vw, 84px); align-items: center; }
+    .feature-list { display: grid; gap: 17px; margin-top: 30px; }
+    .feature { display: grid; grid-template-columns: 30px 1fr; gap: 13px; align-items: start; color: #9cada4; }
+    .feature:not(:last-child) { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+    .feature-num { color: var(--mint); font: 11px var(--mono); padding-top: 3px; }
+    .feature p { color: #aab9b1; font-size: 13px; line-height: 1.65; margin-top: 5px; }
+    .feature h3 { font-size: 15px; }
+    .capture-tag {
+      position: absolute; right: 18px; top: 18px; padding: 7px 9px; border-radius: 5px;
+      background: rgba(5,14,12,.86); color: var(--mint); font: 9px var(--mono); letter-spacing: .08em;
+    }
+    .algorithm { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: 56px; position: relative; }
+    .algorithm::before { content: ""; position: absolute; left: 9%; right: 9%; top: 26px; height: 1px; background: linear-gradient(90deg, var(--mint), rgba(120,240,199,.12)); }
+    .step { position: relative; padding: 0 22px 0 0; }
+    .step-dot { position: relative; z-index: 1; width: 53px; height: 53px; display: grid; place-items: center; margin-bottom: 21px; border-radius: 50%; border: 1px solid rgba(120,240,199,.36); color: var(--mint); background: #0a1714; font: 12px var(--mono); box-shadow: 0 0 25px rgba(81,210,164,.08); }
+    .step h3 { font-size: 17px; }
+    .step p { margin-top: 9px; color: #9aaca3; font-size: 13px; line-height: 1.7; max-width: 225px; }
+    .grid-caption { display: inline-flex; align-items: center; gap: 12px; padding: 10px 14px; margin-top: 36px; border: 1px solid var(--line); border-radius: 7px; color: #b4c4bc; font: 11px var(--mono); }
+    .grid-caption strong { color: var(--mint); }
+    .when-layout { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(30px, 6vw, 80px); align-items: center; }
+    .use-cases { display: grid; gap: 12px; }
+    .use-case { display: grid; grid-template-columns: 44px 1fr; gap: 16px; align-items: center; padding: 17px 18px; border: 1px solid var(--line); border-radius: 11px; background: rgba(255,255,255,.025); transition: transform .25s, border-color .25s; }
+    .use-case:hover { transform: translateX(6px); border-color: rgba(120,240,199,.42); }
+    .use-icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; color: var(--mint); background: rgba(120,240,199,.09); font-size: 19px; }
+    .use-case p { margin-top: 3px; color: #9aaba3; font-size: 12px; }
+    .caution { padding: 25px; border: 1px solid rgba(255, 197, 113, .23); border-radius: 13px; background: linear-gradient(145deg, rgba(255,197,113,.07), rgba(255,255,255,.015)); }
+    .caution-label { color: #ffd18c; font: 10px var(--mono); letter-spacing: .1em; }
+    .caution h3 { margin-top: 15px; font-size: clamp(19px,2vw,25px); }
+    .caution p { margin-top: 12px; color: #abb6af; font-size: 13px; line-height: 1.8; }
+    .demo-layout { display: grid; grid-template-columns: 1fr .8fr; gap: 70px; align-items: center; }
+    .demo-list { list-style: none; padding: 0; margin: 31px 0 0; display: grid; gap: 17px; counter-reset: demo; }
+    .demo-list li { display: grid; grid-template-columns: 32px 1fr; gap: 13px; color: #bac7c0; font-size: 14px; align-items: start; }
+    .demo-list li::before { counter-increment: demo; content: "0" counter(demo); color: var(--mint); font: 11px var(--mono); padding-top: 4px; }
+    .demo-card { padding: 26px; border: 1px solid var(--line); border-radius: 15px; background: rgba(255,255,255,.025); }
+    .demo-card .eyebrow { margin-bottom: 12px; }
+    .demo-card h3 { font-size: 25px; }
+    .demo-card p { margin-top: 10px; color: #9cada4; font-size: 13px; }
+    .link-button { display: inline-flex; align-items: center; gap: 10px; margin-top: 24px; padding: 12px 16px; border-radius: 8px; background: var(--mint); color: #082019; font-weight: 800; font-size: 12px; text-decoration: none; transition: transform .2s, box-shadow .2s; }
+    .link-button:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(120,240,199,.18); }
+    .closing { text-align: center; }
+    .closing .eyebrow { justify-content: center; }
+    .closing h2 { margin-inline: auto; max-width: 900px; font-size: clamp(42px, 7vw, 88px); }
+    .closing .lede { margin-inline: auto; }
+    .closing .link-button { margin-top: 30px; }
+    .bottomline {
+      position: fixed; z-index: 20; inset: auto 0 0; height: 66px; padding: 0 5.2vw;
+      display: flex; align-items: center; justify-content: space-between;
+      border-top: 1px solid var(--line); background: rgba(7, 16, 15, .8); backdrop-filter: blur(16px);
+    }
+    .slide-index { color: #82958b; min-width: 86px; }
+    .slide-index strong { color: var(--text); font-weight: 500; }
+    .progress-track { position: absolute; top: -1px; left: 0; right: 0; height: 2px; background: rgba(255,255,255,.06); }
+    .progress { width: 14.28%; height: 100%; background: var(--mint); box-shadow: 0 0 12px rgba(120,240,199,.6); transition: width .45s cubic-bezier(.2,.7,.2,1); }
+    .controls { display: flex; align-items: center; gap: 8px; }
+    .nav-btn { width: 37px; height: 37px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: #c8d4ce; cursor: pointer; transition: .2s; }
+    .nav-btn:hover { color: var(--mint); border-color: rgba(120,240,199,.5); background: rgba(120,240,199,.07); }
+    .nav-btn:disabled { opacity: .3; cursor: default; }
+    .kbd { margin-left: 10px; color: #7c8c84; letter-spacing: .04em; font-size: 9px; }
+    .reveal { opacity: 0; transform: translateY(18px); transition: opacity .65s ease, transform .7s cubic-bezier(.2,.75,.2,1); }
+    .active .reveal { opacity: 1; transform: translateY(0); }
+    .active .reveal:nth-child(2) { transition-delay: .1s; }
+    .active .reveal:nth-child(3) { transition-delay: .2s; }
+    .active .reveal:nth-child(4) { transition-delay: .3s; }
+    .active .reveal:nth-child(5) { transition-delay: .4s; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    @keyframes pulse { 50% { opacity: .45; box-shadow: 0 0 4px var(--mint); } }
+    @keyframes drift { 0% { transform: translate3d(-25px,18px,0) scale(.4); opacity: 0; } 12% { opacity: .85; } 88% { opacity: .65; } 100% { transform: translate3d(150px,-80px,0) scale(1.25); opacity: 0; } }
+    @keyframes dash { to { stroke-dashoffset: -40; } }
+    @media (max-width: 760px) {
+      .topline, .bottomline { height: 56px; padding-inline: 18px; }
+      .top-meta { gap: 10px; font-size: 8px; }
+      .top-meta .repo-label { display: none; }
+      .slide { inset: 56px 0 56px; padding: 5vh 7vw; overflow-y: auto; }
+      .split, .what-grid, .when-layout, .demo-layout { grid-template-columns: 1fr; gap: 26px; }
+      .why-visual { min-height: 160px; }
+      .invisible-word { font-size: 48px; }
+      .capture-frame { max-width: 630px; transform: none; }
+      .feature-list { gap: 10px; margin-top: 19px; }
+      .feature { grid-template-columns: 24px 1fr; }
+      .feature:not(:last-child) { padding-bottom: 9px; }
+      .algorithm { grid-template-columns: repeat(2, 1fr); gap: 24px 10px; margin-top: 30px; }
+      .algorithm::before { display: none; }
+      .step { padding-right: 8px; }
+      .step-dot { width: 42px; height: 42px; margin-bottom: 12px; }
+      .step p { font-size: 11px; }
+      .grid-caption { margin-top: 22px; font-size: 9px; }
+      .caution { padding: 18px; }
+      .demo-layout { gap: 23px; }
+      .demo-list { gap: 11px; margin-top: 18px; }
+      .demo-card { padding: 19px; }
+      .kbd { display: none; }
+      .orbital { width: 70vw; opacity: .55; right: -25%; top: 65%; }
+      .hero-note { margin-top: 25px; }
+    }
+    @media (max-height: 650px) and (min-width: 761px) {
+      .slide { padding-top: 3vh; padding-bottom: 3vh; }
+      .eyebrow { margin-bottom: 12px; }
+      .lede { margin-top: 15px; }
+      .algorithm { margin-top: 34px; }
+      .step p { font-size: 12px; }
+      .why-visual { min-height: 250px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+  <header class="topline">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 8c3-4 6 4 9 0s6 4 9 0M3 15c3-4 6 4 9 0s6 4 9 0"/></svg></span>
+      FLOW <small>3D FLUID LAB</small>
+    </div>
+    <div class="top-meta"><span><i class="live-dot"></i>PROJECT STORY</span><a class="repo-label" href="https://github.com/kiwiKiwi58/flow-3d-fluid-lab">GITHUB ↗</a></div>
+  </header>
+
+  <main class="deck" id="deck" aria-label="FLOW 프로젝트 소개 슬라이드">
+    <section class="slide active hero" aria-label="표지">
+      <div class="particle-field" id="particles" aria-hidden="true"></div>
+      <div class="orbital" aria-hidden="true"><div class="flow-line"></div></div>
+      <div class="ghost" aria-hidden="true">FLOW</div>
+      <div class="slide-inner hero-copy">
+        <div class="eyebrow reveal">AN INTERACTIVE 3D EXPERIMENT</div>
+        <h1 class="reveal"><span>보이지 않는 흐름을</span><span class="accent">눈앞의 경험으로.</span></h1>
+        <p class="lede reveal">유체와 장애물을 직접 바꾸며, 흐름이 달라지는 순간을 브라우저에서 탐험하는 3D 실험실.</p>
+        <div class="hero-note reveal">FLOW — 3D FLUID LAB <span>·</span> PROJECT INTRODUCTION</div>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="Why, 왜 만들었나">
+      <div class="slide-inner split">
+        <div>
+          <div class="eyebrow reveal">01 / WHY — 왜</div>
+          <h2 class="reveal">흐름은 늘 곁에 있지만,<br><span class="accent">눈으로 보기 어렵습니다.</span></h2>
+          <p class="lede reveal">장애물 하나가 흐름을 어떻게 바꾸는지, 설명이나 정지된 그림만으로 상상하기는 쉽지 않죠.</p>
+          <p class="statement reveal"><strong>FLOW는 조작과 관찰을 한 화면에 연결합니다.</strong><br>조건을 바꾸고, 결과를 바로 비교하며 유체의 움직임을 직관적으로 탐구합니다.</p>
+        </div>
+        <div class="why-visual reveal" aria-label="장애물 주위로 휘어지는 유선 애니메이션">
+          <div class="invisible-word">invisible</div>
+          <svg viewBox="0 0 520 300" role="img" aria-hidden="true">
+            <defs><linearGradient id="stream"><stop stop-color="#71b9ff" stop-opacity=".1"/><stop offset=".5" stop-color="#78f0c7"/><stop offset="1" stop-color="#71b9ff" stop-opacity=".3"/></linearGradient></defs>
+            <path class="stream" d="M10 80 C150 80 130 42 250 42 S355 80 510 80"/>
+            <path class="stream" d="M0 120 C140 120 130 100 250 100 S360 120 520 120" style="animation-delay:-.7s"/>
+            <path class="stream" d="M0 180 C140 180 130 200 250 200 S360 180 520 180" style="animation-delay:-1.2s"/>
+            <path class="stream" d="M10 220 C150 220 130 258 250 258 S355 220 510 220" style="animation-delay:-.4s"/>
+            <circle cx="255" cy="150" r="34" fill="#11231f" stroke="#78f0c7" stroke-opacity=".8"/>
+            <circle cx="255" cy="150" r="43" fill="none" stroke="#78f0c7" stroke-opacity=".16"/>
+          </svg>
+          <div class="callout">INPUT → FLOW → OBSERVE</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="What, 무엇을 만들었나">
+      <div class="slide-inner what-grid">
+        <div>
+          <div class="eyebrow reveal">02 / WHAT — 무엇</div>
+          <h2 class="reveal">브라우저 속<br><span class="accent">3D 유체 실험실.</span></h2>
+          <p class="lede reveal">실행 환경을 설치하지 않고, 유체·유량·장애물을 바꿔가며 상호작용할 수 있습니다.</p>
+          <div class="feature-list reveal">
+            <article class="feature"><span class="feature-num">01</span><div><h3>다섯 가지 유체 프리셋</h3><p>물 · 연기 · 꿀 · 공기 · 용암을 선택합니다.</p></div></article>
+            <article class="feature"><span class="feature-num">02</span><div><h3>내 손으로 바꾸는 실험 조건</h3><p>유량과 입자, 노즐 방향, 구체·박스·원기둥 장애물을 조절합니다.</p></div></article>
+            <article class="feature"><span class="feature-num">03</span><div><h3>바로 관찰하고 다시 시도</h3><p>3D 장면을 돌려 보고, 흐름 프리셋을 바꾸거나 초기화합니다.</p></div></article>
+          </div>
+        </div>
+        <figure class="capture-frame reveal">
+          <span class="capture-tag">실제 프로젝트 화면</span>
+          <img src="assets/flow-app-screenshot.png" alt="FLOW 3D 유체 실험실의 실제 실행 화면. 왼쪽에 물 프리셋과 유량, 입자 설정이 있고 중앙에 3D 흐름 입자가 보인다.">
+          <figcaption class="capture-label"><span>LIVE SIMULATION / WATER</span><span>CAPTURED FROM THE APP</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="How, 어떻게 동작하나">
+      <div class="slide-inner">
+        <div class="eyebrow reveal">03 / HOW — 어떻게</div>
+        <h2 class="reveal">격자에서 계산하고,<br><span class="accent">입자로 보여줍니다.</span></h2>
+        <p class="lede reveal">실시간 근사 모델이 속도장을 만들고, 입자가 그 흐름을 따라 움직입니다.</p>
+        <div class="algorithm reveal">
+          <article class="step"><div class="step-dot">01</div><h3>공간을 나눈다</h3><p>30 × 18 × 34 해상도의 3D 격자에 속도장을 둡니다.</p></article>
+          <article class="step"><div class="step-dot">02</div><h3>흐름을 계산한다</h3><p>반(半) 라그랑주 이류와 점성 확산으로 속도를 갱신합니다.</p></article>
+          <article class="step"><div class="step-dot">03</div><h3>압력을 보정한다</h3><p>Jacobi 반복 압력 투영으로 속도장의 발산을 줄입니다.</p></article>
+          <article class="step"><div class="step-dot">04</div><h3>움직임을 그린다</h3><p>입자가 속도장을 따라 이동하고, 수명이 끝나면 원류에서 다시 방출됩니다.</p></article>
+        </div>
+        <div class="grid-caption reveal"><strong>MODEL</strong> EDUCATIONAL REAL-TIME APPROXIMATION <span>·</span> NOT ENGINEERING CFD</div>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="When, 언제 활용하나">
+      <div class="slide-inner when-layout">
+        <div>
+          <div class="eyebrow reveal">04 / WHEN — 언제</div>
+          <h2 class="reveal">설명보다<br><span class="accent">직접 비교가 필요할 때.</span></h2>
+          <p class="lede reveal">개념을 처음 소개할 때부터, 변수 변화가 궁금할 때까지 가볍게 열어보세요.</p>
+          <div class="use-cases reveal">
+            <article class="use-case"><span class="use-icon">◌</span><div><h3>수업과 개념 소개</h3><p>유선과 장애물 주위 흐름을 시각적으로 설명할 때</p></div></article>
+            <article class="use-case"><span class="use-icon">↗</span><div><h3>조건 간 비교</h3><p>유체 종류·유량·방향을 바꾸고 차이를 관찰할 때</p></div></article>
+            <article class="use-case"><span class="use-icon">⌁</span><div><h3>가벼운 탐색과 시연</h3><p>브라우저에서 아이디어를 빠르게 공유하고 체험할 때</p></div></article>
+          </div>
+        </div>
+        <aside class="caution reveal">
+          <div class="caution-label">IMPORTANT · 모델의 범위</div>
+          <h3>보기 좋은 결과와<br>검증된 해석은 다릅니다.</h3>
+          <p>이 프로젝트는 교육·시각화용 프로토타입입니다. 검증된 물성치와 경계 조건을 사용하는 공학용 CFD 해석 결과로 간주해서는 안 됩니다.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="데모, 직접 실험해보기">
+      <div class="slide-inner demo-layout">
+        <div>
+          <div class="eyebrow reveal">05 / TRY IT — 직접 해보기</div>
+          <h2 class="reveal">조건을 하나 바꾸고,<br><span class="accent">흐름의 차이를 찾아보세요.</span></h2>
+          <ol class="demo-list reveal">
+            <li>유체 프리셋에서 물·연기·꿀 가운데 하나를 고릅니다.</li>
+            <li>구체 장애물을 추가하고, 장면에서 위치를 드래그합니다.</li>
+            <li>유량이나 노즐 방향을 바꾸고 흐름을 비교합니다.</li>
+          </ol>
+        </div>
+        <aside class="demo-card reveal">
+          <div class="eyebrow">START IN YOUR BROWSER</div>
+          <h3>FLOW를 열어<br>첫 번째 실험을 시작하세요.</h3>
+          <p>저장소에서 실행 방법과 전체 조작법을 확인할 수 있습니다.</p>
+          <a class="link-button" href="../">시뮬레이터 열기 <span>↗</span></a>
+          <a class="link-button" style="margin-left:8px;background:transparent;color:var(--mint);border:1px solid rgba(120,240,199,.38)" href="https://github.com/kiwiKiwi58/flow-3d-fluid-lab">README 보기 <span>↗</span></a>
+        </aside>
+      </div>
+    </section>
+
+    <section class="slide closing" aria-label="마무리">
+      <div class="slide-inner">
+        <div class="eyebrow reveal">FLOW — 3D FLUID LAB</div>
+        <h2 class="reveal">보이지 않던 흐름을<br><span class="accent">직접 실험해보세요.</span></h2>
+        <p class="lede reveal">바꾸고, 관찰하고, 다시 시도하는 3D 유체 실험실.</p>
+        <a class="link-button reveal" href="https://github.com/kiwiKiwi58/flow-3d-fluid-lab">프로젝트 저장소 방문하기 <span>↗</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bottomline">
+    <div class="slide-index"><strong id="current">01</strong> <span>/</span> <span id="total">07</span></div>
+    <div class="progress-track" aria-hidden="true"><div class="progress" id="progress"></div></div>
+    <div class="controls">
+      <span class="kbd">← → 이동 · F 전체 화면</span>
+      <button class="nav-btn" id="prev" type="button" aria-label="이전 슬라이드" title="이전 슬라이드">←</button>
+      <button class="nav-btn" id="next" type="button" aria-label="다음 슬라이드" title="다음 슬라이드">→</button>
+    </div>
+  </footer>
+  <div class="sr-only" id="announce" aria-live="polite"></div>
+  <script>
+    (() => {
+      const slides = [...document.querySelectorAll(".slide")];
+      const current = document.querySelector("#current");
+      const progress = document.querySelector("#progress");
+      const previous = document.querySelector("#prev");
+      const next = document.querySelector("#next");
+      const announce = document.querySelector("#announce");
+      let index = 0;
+
+      document.querySelector("#total").textContent = String(slides.length).padStart(2, "0");
+      function show(target, updateHash = true) {
+        index = Math.max(0, Math.min(slides.length - 1, target));
+        slides.forEach((slide, i) => {
+          slide.classList.toggle("active", i === index);
+          slide.setAttribute("aria-hidden", i === index ? "false" : "true");
+        });
+        current.textContent = String(index + 1).padStart(2, "0");
+        progress.style.width = `${((index + 1) / slides.length) * 100}%`;
+        previous.disabled = index === 0;
+        next.disabled = index === slides.length - 1;
+        announce.textContent = `슬라이드 ${index + 1} / ${slides.length}: ${slides[index].getAttribute("aria-label")}`;
+        if (updateHash) history.replaceState(null, "", `#${index + 1}`);
+      }
+      previous.addEventListener("click", () => show(index - 1));
+      next.addEventListener("click", () => show(index + 1));
+      document.addEventListener("keydown", event => {
+        if (["ArrowRight", " ", "PageDown"].includes(event.key)) { event.preventDefault(); show(index + 1); }
+        if (["ArrowLeft", "PageUp"].includes(event.key)) { event.preventDefault(); show(index - 1); }
+        if (event.key === "Home") show(0);
+        if (event.key === "End") show(slides.length - 1);
+        if (event.key.toLowerCase() === "f" && !event.repeat) {
+          if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+          else document.exitFullscreen?.();
+        }
+      });
+      let startX = 0;
+      document.addEventListener("touchstart", event => { startX = event.changedTouches[0].clientX; }, { passive: true });
+      document.addEventListener("touchend", event => {
+        const delta = event.changedTouches[0].clientX - startX;
+        if (Math.abs(delta) > 70) show(index + (delta < 0 ? 1 : -1));
+      }, { passive: true });
+      const initial = Number(location.hash.slice(1));
+      show(Number.isFinite(initial) && initial > 0 ? initial - 1 : 0, false);
+
+      const field = document.querySelector("#particles");
+      for (let i = 0; i < 42; i++) {
+        const dot = document.createElement("i");
+        dot.className = "particle";
+        dot.style.left = `${Math.random() * 100}%`;
+        dot.style.top = `${Math.random() * 100}%`;
+        dot.style.setProperty("--dur", `${4 + Math.random() * 8}s`);
+        dot.style.setProperty("--delay", `${-Math.random() * 10}s`);
+        field.append(dot);
+      }
+    })();
+  </script>
+</body>
+</html>
